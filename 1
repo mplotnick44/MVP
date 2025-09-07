@@ -1,0 +1,85 @@
+// src/index.js
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import './styles.css';
+import App from './App';
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+
+
+// src/styles.css
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: Arial, sans-serif;
+  background-color: #f9fafb;
+}
+
+
+// src/App.js
+import React, { useState } from 'react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+
+export default function App() {
+  const [price, setPrice] = useState(100);
+  const [portfolioChange, setPortfolioChange] = useState(0);
+
+  const elasticityData = Array.from({ length: 11 }, (_, i) => {
+    const p = 80 + i * 4;
+    return {
+      price: p,
+      demand: Math.round(1000 - 6 * (p - 80) + Math.random() * 20),
+    };
+  });
+
+  const fairnessScore = price > 120 ? 65 : 90;
+  const fairnessMessage = fairnessScore < 70 ? "⚠️ Potential fairness risk" : "✅ Pricing within fairness guidelines";
+
+  const baseRevenue = price * elasticityData.find(d => d.price === price)?.demand || 0;
+  const scenarioPrice = price * (1 + portfolioChange / 100);
+  const scenarioDemand = elasticityData.find(d => d.price === Math.round(scenarioPrice))?.demand || 0;
+  const scenarioRevenue = scenarioPrice * scenarioDemand;
+  const scenarioFairness = scenarioPrice > 120 ? 65 : 90;
+
+  return (
+    <div className="p-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+      {/* Elasticity Curve */}
+      <div className="shadow-xl rounded-2xl p-4 bg-white">
+        <h2 className="text-xl font-bold mb-4">Predictive Elasticity Curve</h2>
+        <ResponsiveContainer width="100%" height={250}>
+          <LineChart data={elasticityData}>
+            <CartesianGrid strokeDasharray="3 3" />
+            <XAxis dataKey="price" label={{ value: "Price", position: "insideBottom", offset: -5 }} />
+            <YAxis label={{ value: "Demand", angle: -90, position: "insideLeft" }} />
+            <Tooltip />
+            <Line type="monotone" dataKey="demand" stroke="#2563eb" strokeWidth={3} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+
+      {/* Fairness & Scenario Panel */}
+      <div className="shadow-xl rounded-2xl p-4 bg-white flex flex-col space-y-4">
+        <h2 className="text-xl font-bold">Fairness-Aware Pricing</h2>
+        <p>Current Price: <span className="font-semibold">${price}</span></p>
+        <div className="flex space-x-2">
+          <button onClick={() => setPrice(price - 5)} disabled={price <= 80} className="px-3 py-1 bg-blue-500 text-white rounded">-</button>
+          <button onClick={() => setPrice(price + 5)} className="px-3 py-1 bg-blue-500 text-white rounded">+</button>
+        </div>
+        <p>Fairness Score: <span className="font-semibold">{fairnessScore}/100</span></p>
+        <p className="text-sm text-gray-600">{fairnessMessage}</p>
+
+        {/* Scenario Simulator */}
+        <h3 className="text-lg font-bold mt-4">Scenario Simulator</h3>
+        <label>Adjust Portfolio Prices (%): </label>
+        <input type="number" value={portfolioChange} onChange={e => setPortfolioChange(Number(e.target.value))} className="border px-2 py-1 rounded w-full" />
+        <p>Projected Price: <span className="font-semibold">${scenarioPrice.toFixed(2)}</span></p>
+        <p>Projected Demand: <span className="font-semibold">{scenarioDemand}</span></p>
+        <p>Projected Revenue: <span className="font-semibold">${scenarioRevenue.toFixed(2)}</span></p>
+        <p>Projected Fairness Score: <span className="font-semibold">{scenarioFairness}/100</span></p>
+      </div>
+    </div>
+  );
+}
